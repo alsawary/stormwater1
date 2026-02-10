@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <!-- إعدادات الصفحة الأساسية -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض الموقع - اليمامة</title>
+    
+    <!-- استدعاء مكتبة Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- استدعاء الخط العربي Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- تنسيقات CSS مخصصة -->
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+        
+        /* منع التمرير عند فتح النافذة المنبثقة */
+        body.modal-open { overflow: hidden; }
+        
+        /* تنسيقات تأثير التكبير */
+        .zoomed-img {
+            cursor: grab;
+            transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            max-height: 95vh;
+            max-width: 95vw;
+            object-fit: contain;
+        }
+        .zoomed-img.active { cursor: move; }
+        
+        /* تأثير الزجاج الخلفي للنوافذ المنبثقة */
+        #imageModal, #galleryModal { backdrop-filter: blur(10px); }
+    </style>
+
+    <!-- أكواد جافا سكريبت للتفاعل -->
+    <script>
+        // --- قسم: التحكم في معرض الصور ---
+        function openGallery() {
+            const galleryModal = document.getElementById('galleryModal');
+            galleryModal.classList.remove('hidden');
+            galleryModal.classList.add('flex');
+            document.body.classList.add('modal-open');
+        }
+
+        function closeGallery() {
+            const galleryModal = document.getElementById('galleryModal');
+            galleryModal.classList.add('hidden');
+            galleryModal.classList.remove('flex');
+            document.body.classList.remove('modal-open');
+        }
+
+        // --- قسم: التحكم في تكبير الصور ---
+        var scale = 1;
+
+        function openModal(src) {
+            // إغلاق المعرض مؤقتاً للتركيز على الصورة
+            document.getElementById('galleryModal').classList.add('hidden');
+            document.getElementById('galleryModal').classList.remove('flex');
+
+            const modal = document.getElementById('imageModal');
+            const modalImg = document.getElementById('modalImg');
+            if (!src) return;
+
+            modalImg.src = src;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('modal-open');
+            
+            // إعادة ضبط مستوى التكبير
+            scale = 1;
+            modalImg.style.transform = `scale(${scale})`;
+            modalImg.classList.remove('active');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('imageModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            
+            // العودة للمعرض عند إغلاق التكبير
+            const galleryModal = document.getElementById('galleryModal');
+            galleryModal.classList.remove('hidden');
+            galleryModal.classList.add('flex');
+            
+            // إعادة ضبط الصورة
+            const modalImg = document.getElementById('modalImg');
+            modalImg.classList.remove('active');
+            modalImg.style.transform = `scale(1)`;
+        }
+
+        // إغلاق جميع النوافذ
+        function closeAll() {
+             const galleryModal = document.getElementById('galleryModal');
+             const imageModal = document.getElementById('imageModal');
+             
+             galleryModal.classList.add('hidden');
+             galleryModal.classList.remove('flex');
+             
+             imageModal.classList.add('hidden');
+             imageModal.classList.remove('flex');
+             
+             document.body.classList.remove('modal-open');
+        }
+
+        // وظيفة النقر للتكبير والتصغير
+        function toggleZoom(event) {
+            const img = event.target;
+            if (scale > 1) {
+                scale = 1;
+                img.style.transform = `scale(1) translate(0, 0)`;
+                img.classList.remove('active');
+            } else {
+                scale = 2;
+                img.style.transform = `scale(${scale})`;
+                img.classList.add('active');
+            }
+            event.stopPropagation();
+        }
+
+        // إغلاق النوافذ عند الضغط على زر ESC
+        document.addEventListener('keydown', function(event) {
+            if (event.key === "Escape") {
+                if (!document.getElementById('imageModal').classList.contains('hidden')) {
+                    closeModal();
+                } else {
+                    closeAll();
+                }
+            }
+        });
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen flex flex-col items-center py-8 lg:py-12">
+
+    <!-- ======================= -->
+    <!-- نافذة معرض الصور المنبثقة -->
+    <!-- ======================= -->
+    <div id="galleryModal" class="fixed inset-0 z-40 hidden bg-black/80 items-center justify-center p-4 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-4xl relative shadow-2xl flex flex-col max-h-[90vh]">
+            
+            <!-- رأس المعرض -->
+            <div class="flex justify-between items-center mb-6 border-b pb-4">
+                <h3 class="text-xl font-bold text-gray-800">معرض الصور</h3>
+                <button onclick="closeAll()" class="text-gray-500 hover:text-red-500 transition bg-gray-100 p-2 rounded-full">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- شبكة الصور (Grid) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 overflow-y-auto p-2">
+                
+                <!-- صورة 1 -->
+                <div class="relative aspect-[4/5] rounded-xl overflow-hidden cursor-pointer group border border-gray-200" onclick="openModal('image1.jpg')">
+                    <img src="image1.jpg" alt="صورة 1" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" onerror="this.parentElement.style.display='none'">
+                    <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                        <span class="text-white opacity-0 group-hover:opacity-100 transition-opacity font-bold bg-black/50 px-4 py-2 rounded-full backdrop-blur-sm">تكبير الصورة</span>
+                    </div>
+                </div>
+
+                <!-- صورة 2 -->
+                <div class="relative aspect-[4/5] rounded-xl overflow-hidden cursor-pointer group border border-gray-200" onclick="openModal('image2.jpg')">
+                    <img src="image2.jpg" alt="صورة 2" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" onerror="this.parentElement.style.display='none'">
+                    <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                        <span class="text-white opacity-0 group-hover:opacity-100 transition-opacity font-bold bg-black/50 px-4 py-2 rounded-full backdrop-blur-sm">تكبير الصورة</span>
+                    </div>
+                </div>
+
+                <!-- صورة 3 -->
+                <div class="relative aspect-[4/5] rounded-xl overflow-hidden cursor-pointer group border border-gray-200" onclick="openModal('image3.jpg')">
+                    <img src="image3.jpg" alt="صورة 3" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" onerror="this.parentElement.style.display='none'">
+                    <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                        <span class="text-white opacity-0 group-hover:opacity-100 transition-opacity font-bold bg-black/50 px-4 py-2 rounded-full backdrop-blur-sm">تكبير الصورة</span>
+                    </div>
+                </div>
+
+                <!-- صورة 4 -->
+                <div class="relative aspect-[4/5] rounded-xl overflow-hidden cursor-pointer group border border-gray-200" onclick="openModal('image4.jpg')">
+                    <img src="image4.jpg" alt="صورة 4" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" onerror="this.parentElement.style.display='none'">
+                    <div class="absolute inset-0 bg-black/20 group-hover:bg-black/40 transition-colors flex items-center justify-center">
+                        <span class="text-white opacity-0 group-hover:opacity-100 transition-opacity font-bold bg-black/50 px-4 py-2 rounded-full backdrop-blur-sm">تكبير الصورة</span>
+                    </div>
+                </div>
+
+            </div>
+            
+            <div class="mt-4 text-center text-gray-400 text-sm">
+                اضغط على أي صورة لتكبيرها
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================= -->
+    <!-- نافذة التكبير (Lightbox) -->
+    <!-- ======================= -->
+    <div id="imageModal" class="fixed inset-0 z-50 hidden bg-black/95 items-center justify-center p-2 transition-opacity duration-300">
+        <button onclick="closeModal()" class="absolute top-4 right-4 text-white hover:text-blue-400 z-50 bg-white/10 hover:bg-white/20 rounded-full p-3 transition backdrop-blur-md flex items-center gap-2">
+            <span class="text-sm font-bold hidden md:block">عودة للمعرض</span>
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+        </button>
+        <img id="modalImg" src="" alt="صورة مكبرة" class="zoomed-img shadow-2xl rounded-lg" onclick="toggleZoom(event)">
+    </div>
+
+    <!-- ======================= -->
+    <!-- المحتوى الرئيسي للصفحة -->
+    <!-- ======================= -->
+    <div class="container mx-auto px-4 max-w-6xl relative z-10">
+        
+        <header class="text-center mb-10">
+            <h1 class="text-3xl lg:text-4xl font-bold text-gray-800 mb-2">تفاصيل الموقع</h1>
+            <div class="h-1 w-20 bg-blue-600 mx-auto rounded-full"></div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+
+            <!-- الجانب الأيمن: زر عرض الصور -->
+            <div class="bg-white p-3 rounded-3xl shadow-xl hover:shadow-2xl transition-shadow duration-300 border border-gray-100 h-[600px] lg:h-[750px] flex flex-col">
+                <div class="flex items-center justify-between mb-3 px-2">
+                    <h2 class="text-lg font-bold text-gray-700 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        صور الموقع
+                    </h2>
+                </div>
+                
+                <!-- البطاقة التفاعلية لفتح المعرض -->
+                <div class="flex-1 relative overflow-hidden rounded-2xl group cursor-pointer bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-dashed border-blue-200 hover:border-blue-400 transition-colors"
+                     onclick="openGallery()">
+                    
+                    <!-- خلفية جمالية -->
+                    <div class="absolute inset-0 opacity-20 group-hover:opacity-30 transition-opacity">
+                         <img src="image1.jpg" class="w-full h-full object-cover filter blur-md scale-110" onerror="this.style.display='none'">
+                    </div>
+
+                    <!-- محتوى النص والأيقونة -->
+                    <div class="absolute inset-0 flex flex-col items-center justify-center z-10 p-6 text-center">
+                        <div class="bg-white p-6 rounded-full shadow-lg mb-4 group-hover:scale-110 transition-transform duration-300">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                            </svg>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-800 mb-2">التجمعات المائية</h3>
+                        <p class="text-gray-600 font-medium">اضغط هنا لمشاهدة جميع صور الموقع</p>
+                        <span class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-full text-sm font-bold shadow-md group-hover:bg-blue-700 transition">
+                            فتح المعرض
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الجانب الأيسر: الخريطة -->
+            <div class="bg-white p-3 rounded-3xl shadow-xl hover:shadow-2xl transition-shadow duration-300 border border-gray-100 h-[600px] lg:h-[750px] flex flex-col">
+                <div class="flex items-center justify-between mb-3 px-2">
+                    <h2 class="text-lg font-bold text-gray-700 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        الموقع الجغرافي
+                    </h2>
+                </div>
+
+                <div class="relative w-full flex-1 rounded-2xl overflow-hidden bg-gray-100 border border-gray-200">
+                    <iframe 
+                        src="https://www.google.com/maps/embed?pb=!1m17!1m12!1m3!1d996.7437053240335!2d39.08364045910422!3d21.788778595961887!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m2!1m1!2zMjHCsDQ3JzE5LjkiTiAzOcKwMDUnMDAuNyJF!5e1!3m2!1sar!2ssa!4v1770727157308!5m2!1sar!2ssa" 
+                        class="absolute inset-0 w-full h-full border-0" 
+                        allowfullscreen="" 
+                        loading="lazy" 
+                        referrerpolicy="no-referrer-when-downgrade">
+                    </iframe>
+                </div>
+            </div>
+
+        </div>
+
+        <footer class="mt-12 text-center">
+            <p class="text-gray-500 text-sm font-medium">&copy; 2024 جميع الحقوق محفوظة - اليمامة</p>
+        </footer>
+
+    </div>
+</body>
+</html>
